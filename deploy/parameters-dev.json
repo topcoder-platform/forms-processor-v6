@@ -4,6 +4,10 @@
     "ParameterValue": "dev"
   },
   {
+    "ParameterKey": "ClusterName",
+    "ParameterValue": "General"
+  },
+  {
     "ParameterKey": "VpcId",
     "ParameterValue": "vpc-e8f0458d"
   },
