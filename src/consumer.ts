@@ -1,3 +1,4 @@
+import { mskIamOptions } from './msk-iam.js';
 import {
   Consumer,
   MessagesStreamModes,
@@ -97,6 +98,7 @@ export async function consume(
     groupId: config.KAFKA_GROUP_ID,
     bootstrapBrokers: config.KAFKA_URL,
     tls: config.KAFKA_SSL_ENABLED ? {} : undefined,
+    ...mskIamOptions(config.KAFKA_URL),
     autocommit: false,
     autocreateTopics: false,
     sessionTimeout: 60_000,

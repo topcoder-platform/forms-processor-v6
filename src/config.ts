@@ -96,7 +96,7 @@ export type Config = z.infer<typeof schema> & {
  * Throws with invalid variable names only, never secret values; used by main before opening connections.
  */
 export function config(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  const parsed = schema.safeParse({ ...env, KAFKA_URL: env.MSK_IAM_BROKERS ?? env.KAFKA_URL });
   if (!parsed.success)
     throw new Error(
       `Invalid configuration: ${parsed.error.issues.map((x) => x.path.join(".")).join(", ")}`,
