@@ -21,6 +21,8 @@
     "test:dependency-compat": "node --test tools/minimatch-compat/index.test.cjs"
   },
   "dependencies": {
+    "@aws-sdk/credential-providers": "3.1174.0",
+    "aws-msk-iam-sasl-signer-js": "1.0.3",
     "@platformatic/kafka": "2.8.0",
     "pg": "8.23.0",
     "tc-core-library-js": "https://codeload.github.com/topcoder-platform/tc-core-library-js/tar.gz/c2df92b2227089909ab6e229df0ec6b658bb431a",

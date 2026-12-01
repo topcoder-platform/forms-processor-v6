@@ -15,10 +15,6 @@ Parameters:
     Type: AWS::EC2::SecurityGroup::Id
   KafkaSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
-  KafkaPort:
-    Type: Number
-    Default: 9092
-    AllowedValues: [9092, 9094]
   ImageTag:
     Type: String
     Default: bootstrap
@@ -30,9 +26,9 @@ Parameters:
   DatabaseUrlParameter:
     Type: String
     Default: /config/forms-api-v6/appvar/DATABASE_URL
-  KafkaUrlParameter:
+  MskIamBrokersParameter:
     Type: String
-    Default: /config/common/global-appvar/KAFKA_URL
+    Default: /config/common/global-appvar/MSK_IAM_BROKERS
   BusCredentialsPrefix:
     Type: String
     Default: /config/forms-api-v6/appvar
@@ -42,7 +38,6 @@ Parameters:
     Default: ""
 Conditions:
   IsDev: !Equals [!Ref Environment, dev]
-  KafkaTls: !Equals [!Ref KafkaPort, 9094]
   HasSecretsKmsKey: !Not [!Equals [!Ref SecretsKmsKeyArn, ""]]
 Resources:
   Repository:
@@ -81,8 +76,8 @@ Resources:
           ToPort: 5432
           DestinationSecurityGroupId: !Ref DatabaseSecurityGroupId
         - IpProtocol: tcp
-          FromPort: !Ref KafkaPort
-          ToPort: !Ref KafkaPort
+          FromPort: 9098
+          ToPort: 9098
           DestinationSecurityGroupId: !Ref KafkaSecurityGroupId
   DatabaseIngress:
     Type: AWS::EC2::SecurityGroupIngress
@@ -98,8 +93,8 @@ Resources:
     Properties:
       GroupId: !Ref KafkaSecurityGroupId
       IpProtocol: tcp
-      FromPort: !Ref KafkaPort
-      ToPort: !Ref KafkaPort
+      FromPort: 9098
+      ToPort: 9098
       SourceSecurityGroupId: !Ref SecurityGroup
       Description: Forms processor Kafka consumption
   TaskRole:
@@ -145,7 +140,7 @@ Resources:
                 Action: ssm:GetParameters
                 Resource:
                   - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DatabaseUrlParameter}
-                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${KafkaUrlParameter}
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${MskIamBrokersParameter}
                   - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${BusCredentialsPrefix}/AUTH0_CLIENT_ID
                   - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${BusCredentialsPrefix}/AUTH0_CLIENT_SECRET
                   - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/config/common/global-appvar/AUTH0_URL
@@ -190,13 +185,9 @@ Resources:
               }
             - { Name: KAFKA_GROUP_ID, Value: forms-processor-v6 }
             - { Name: KAFKA_FROM_BEGINNING, Value: "true" }
-            - {
-                Name: KAFKA_SSL_ENABLED,
-                Value: !If [KafkaTls, "true", "false"],
-              }
           Secrets:
             - { Name: DATABASE_URL, ValueFrom: !Ref DatabaseUrlParameter }
-            - { Name: KAFKA_URL, ValueFrom: !Ref KafkaUrlParameter }
+            - { Name: MSK_IAM_BROKERS, ValueFrom: !Ref MskIamBrokersParameter }
             - {
                 Name: AUTH0_CLIENT_ID,
                 ValueFrom: !Sub "${BusCredentialsPrefix}/AUTH0_CLIENT_ID",
