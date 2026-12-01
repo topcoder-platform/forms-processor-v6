@@ -36,8 +36,8 @@ npm run dev
 `forms-processor-v6`; the topics are the API's fixed `form.submitted` contract and
 email-service-v6's `external.action.email.sent` (see [SendGrid message IDs](#sendgrid-message-ids)).
 `KAFKA_FROM_BEGINNING=true` reads retained events when the group has no valid
-committed offset. `KAFKA_SSL_ENABLED` enables broker TLS. The dev MSK cluster uses
-9092; TLS deployments use 9094. SASL/IAM Kafka authentication is not implemented.
+committed offset. ECS uses the private MSK IAM listener on port 9098.
+For a local Kafka broker, `KAFKA_SSL_ENABLED` enables TLS.
 Production database connections should verify TLS; the image includes the RDS CA.
 Email publishing requires `BUSAPI_URL` (the API base ending in `/v6`), `AUTH0_URL`,
 `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, and `AUTH0_CLIENT_SECRET`. Optionally set

@@ -88,7 +88,7 @@ Resources:
       ToPort: 5432
       SourceSecurityGroupId: !Ref SecurityGroup
       Description: Forms processor database access
-  KafkaIngress:
+  MskIamIngress:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
       GroupId: !Ref KafkaSecurityGroupId
