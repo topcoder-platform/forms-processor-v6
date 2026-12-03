@@ -36,8 +36,8 @@ npm run dev
 `forms-processor-v6`; the topics are the API's fixed `form.submitted` contract and
 email-service-v6's `external.action.email.sent` (see [SendGrid message IDs](#sendgrid-message-ids)).
 `KAFKA_FROM_BEGINNING=true` reads retained events when the group has no valid
-committed offset. `KAFKA_SSL_ENABLED` enables broker TLS. The dev MSK cluster uses
-9092; TLS deployments use 9094. SASL/IAM Kafka authentication is not implemented.
+committed offset. ECS uses the private MSK IAM listener on port 9098.
+For a local Kafka broker, `KAFKA_SSL_ENABLED` enables TLS.
 Production database connections should verify TLS; the image includes the RDS CA.
 Email publishing requires `BUSAPI_URL` (the API base ending in `/v6`), `AUTH0_URL`,
 `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, and `AUTH0_CLIENT_SECRET`. Optionally set
@@ -312,6 +312,10 @@ for the API mapping, compatibility requirements, and rollout scope.
 
 ## Security maintenance
 
-The production image uses Node.js 26.12.1 on Alpine 3.24 and runs as UID 10001. It contains only compiled application code, production dependencies, and the RDS trust bundle. npm, development dependencies, and environment files are excluded. Dependencies install from the lockfile, with the shared core pinned to an immutable patched revision.
+The production image uses Node.js 26.13.1 on Alpine 3.24 and runs as UID 10001. It contains only compiled application code, production dependencies, and the RDS trust bundle. npm, development dependencies, and environment files are excluded. Dependencies install from the lockfile, with the shared core pinned to an immutable patched revision.
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:dependency-compat`, and `npm audit`. The dependency compatibility tests preserve the legacy matcher API while using its patched engine. Database integration tests continue to require a disposable database named `forms_processor_test`.
+
+## Amazon MSK on ECS
+
+ECS injects `/config/common/global-appvar/MSK_IAM_BROKERS` as `MSK_IAM_BROKERS`. Set this SecureString to the comma-separated private IAM bootstrap addresses returned by MSK for the task region. The client verifies the broker certificate and signs each SASL/OAUTHBEARER handshake with its ECS task role. Provision its topic and consumer-group permissions before deployment. Local Kafka development can continue to use the existing broker settings.

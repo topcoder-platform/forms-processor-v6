@@ -4,6 +4,10 @@
     "ParameterValue": "dev"
   },
   {
+    "ParameterKey": "ClusterName",
+    "ParameterValue": "General"
+  },
+  {
     "ParameterKey": "VpcId",
     "ParameterValue": "vpc-e8f0458d"
   },
@@ -17,6 +21,6 @@
   },
   {
     "ParameterKey": "KafkaSecurityGroupId",
-    "ParameterValue": "sg-e1ecbe84"
+    "ParameterValue": "sg-083fd8476f274d5bc"
   }
 ]

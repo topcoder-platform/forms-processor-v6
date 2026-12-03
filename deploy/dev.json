@@ -6,7 +6,7 @@
   "deployRoleArn": "arn:aws:iam::811668436784:role/forms-processor-v6-dev-deploy",
   "taskRoleArn": "arn:aws:iam::811668436784:role/forms-processor-v6-dev-TaskRole-zeTo8YcPLgMU",
   "executionRoleArn": "arn:aws:iam::811668436784:role/forms-processor-v6-dev-ExecutionRole-jvv8jQ05uWJh",
-  "cluster": "topcoder-infrastructure",
+  "cluster": "General",
   "service": "forms-processor-v6",
   "taskFamily": "forms-processor-v6",
   "circleciOrgId": "947bef5e-1669-415d-b83c-4fc85155b7df",
