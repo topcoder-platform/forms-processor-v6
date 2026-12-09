@@ -17,14 +17,15 @@ spec.loader.exec_module(d)
 spec = importlib.util.spec_from_file_location('processor_release', ROOT / 'deploy/release.py')
 r = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(r)
+TEST_ENV = os.environ.get('TEST_DEPLOY_ENV', 'dev')
 TAG = 'a' * 40 + '-300'
 RUNTIME_DIGEST = 'sha256:' + '1' * 64
 MIGRATION_DIGEST = 'sha256:' + '2' * 64
 
 
 class AWS:
-    def __init__(self, environment='dev'):
-        self.m = d.read_manifest(ROOT / 'deploy' / (environment + '.json'))
+    def __init__(self):
+        self.m = d.read_manifest(ROOT / 'deploy' / (TEST_ENV + '.json'))
         m = self.m
         self.calls = []
         self.definition = d.arn(m, 'ecs', 'task-definition/' + r.APP + ':10')
@@ -123,24 +124,22 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(any(op == 'update-service' for op, _ in aws.calls))
         self.assertFalse(any(op == 'register-task-definition' and args['family'] == r.APP for op, args in aws.calls))
 
-    def test_both_environments_migrate_before_runtime_update(self):
-        for env in ('dev', 'prod'):
-            with self.subTest(environment=env):
-                aws = AWS(env)
-                result = self.release(aws)
-                ops = [op for op, _ in aws.calls]
-                self.assertLess(ops.index('run-task'), ops.index('update-service'))
-                self.assertEqual(ops.count('publish'), 2)
-                migration_tag = [args['tag'] for op, args in aws.calls if op == 'publish'][1]
-                self.assertEqual(migration_tag, r.migration_revision() + '-' + TAG + '-migrate')
-                self.assertLessEqual(len(migration_tag), 128)
-                self.assertEqual(result['migrationTask'], aws.task_arn)
-                self.assertTrue(result['migrationImage'].endswith(MIGRATION_DIGEST))
-                self.assertEqual(aws.saved[result['taskDefinition']]['containerDefinitions'][0]['secrets'], aws.task['containerDefinitions'][0]['secrets'])
-                run = next(args for op, args in aws.calls if op == 'run-task')
-                self.assertEqual(run['networkConfiguration'], aws.service['networkConfiguration'])
-                self.assertEqual(run['launchType'], 'FARGATE')
-                self.assertEqual(len(run['clientToken']), 64)
+    def test_migration_precedes_runtime_update(self):
+        aws = AWS()
+        result = self.release(aws)
+        ops = [op for op, _ in aws.calls]
+        self.assertLess(ops.index('run-task'), ops.index('update-service'))
+        self.assertEqual(ops.count('publish'), 2)
+        migration_tag = [args['tag'] for op, args in aws.calls if op == 'publish'][1]
+        self.assertEqual(migration_tag, r.migration_revision() + '-' + TAG + '-migrate')
+        self.assertLessEqual(len(migration_tag), 128)
+        self.assertEqual(result['migrationTask'], aws.task_arn)
+        self.assertTrue(result['migrationImage'].endswith(MIGRATION_DIGEST))
+        self.assertEqual(aws.saved[result['taskDefinition']]['containerDefinitions'][0]['secrets'], aws.task['containerDefinitions'][0]['secrets'])
+        run = next(args for op, args in aws.calls if op == 'run-task')
+        self.assertEqual(run['networkConfiguration'], aws.service['networkConfiguration'])
+        self.assertEqual(run['launchType'], 'FARGATE')
+        self.assertEqual(len(run['clientToken']), 64)
 
     def test_migration_task_uses_only_migration_secret(self):
         aws = AWS()
@@ -155,15 +154,14 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(request['executionRoleArn'], aws.m['executionRoleArn'])
         self.assertEqual(aws.task, original)
 
-    def test_failed_or_missing_exit_code_blocks_both_environments(self):
-        for env in ('dev', 'prod'):
-            for code in (1, 137, None):
-                with self.subTest(environment=env, code=code):
-                    aws = AWS(env)
-                    aws.exit_code = code
-                    with self.assertRaisesRegex(d.DeployError, 'Migration failed'):
-                        self.release(aws)
-                    self.assert_not_promoted(aws)
+    def test_failed_or_missing_exit_code_blocks_promotion(self):
+        for code in (1, 137, None):
+            with self.subTest(code=code):
+                aws = AWS()
+                aws.exit_code = code
+                with self.assertRaisesRegex(d.DeployError, 'Migration failed'):
+                    self.release(aws)
+                self.assert_not_promoted(aws)
 
     def test_wrong_migration_digest_blocks_rollout(self):
         aws = AWS()
@@ -229,7 +227,7 @@ class MigrationTests(unittest.TestCase):
         self.assertRegex((ROOT / 'deploy/forms-api-revision').read_text().strip(), r'^[a-f0-9]{40}$')
 
     def test_wrong_branch_rejected_before_authentication(self):
-        with patch.dict(os.environ, {'CIRCLE_BRANCH': 'feature/test'}, clear=True), patch.object(sys, 'argv', ['release.py', str(ROOT / 'deploy/prod.json')]), patch.object(d, 'authenticate') as auth:
+        with patch.dict(os.environ, {'CIRCLE_BRANCH': 'feature/test'}, clear=True), patch.object(sys, 'argv', ['release.py', str(ROOT / 'deploy' / (TEST_ENV + '.json'))]), patch.object(d, 'authenticate') as auth:
             with self.assertRaisesRegex(d.DeployError, 'branch'):
                 r.main()
             auth.assert_not_called()

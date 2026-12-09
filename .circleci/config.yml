@@ -18,6 +18,11 @@ commands:
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
   checkout-suite:
+    parameters:
+      environment:
+        type: enum
+        enum: [branch, dev, prod]
+        default: branch
     steps:
     - run:
         name: Verify the pinned ECS deployment suite
@@ -25,9 +30,14 @@ commands:
           set -euo pipefail
           git init --quiet /tmp/tc-deploy-scripts
           git -C /tmp/tc-deploy-scripts remote add origin https://github.com/topcoder-platform/tc-deploy-scripts.git
+          suite_branch=${CIRCLE_BRANCH:-}
+          case "<< parameters.environment >>" in
+            dev) suite_branch=develop ;;
+            prod) suite_branch=master ;;
+          esac
           suite_ref=a7dc05aae8262821e4314f8ff628508a5b9d882d
           suite_sha=$suite_ref
-          if [[ "${CIRCLE_BRANCH:-}" == master ]]; then
+          if [[ "$suite_branch" == master ]]; then
             suite_ref=refs/tags/v2.0.14
             suite_sha=62b8ac8461c5d3e73e8a6bb6a35b2a9005d37c52
           fi
@@ -115,10 +125,17 @@ jobs:
           npm run test:integration
           npm run build
   deployment-checks:
+    parameters:
+      environment:
+        type: enum
+        enum: [dev, prod]
+    environment:
+      TEST_DEPLOY_ENV: << parameters.environment >>
     executor: reviewed
     steps:
     - checkout-source
-    - checkout-suite
+    - checkout-suite:
+        environment: << parameters.environment >>
     - run:
         name: Test the pinned deployment security and rollout checks
         command: python3 -m unittest discover -s /tmp/tc-deploy-scripts/tests -q
@@ -129,7 +146,10 @@ workflows:
   release:
     jobs:
     - quality
-    - deployment-checks
+    - deployment-checks:
+        matrix:
+          parameters:
+            environment: [dev, prod]
     - build:
         requires:
         - quality
