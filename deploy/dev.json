@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "forms-processor-v6": "forms-processor-v6"
+  },
+  "imageUsers": {
+    "forms-processor-v6": "app"
   }
 }
