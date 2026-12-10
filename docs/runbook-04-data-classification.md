@@ -1,5 +1,11 @@
 # forms-processor-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**Submission processing.** The worker receives submission ID, optional member ID and typed answers through Kafka and saves a durable inbox record. The Let’s Talk flow can process the submitter’s first and last name, work email, company and free-text message. [contracts.ts](../src/contracts.ts) · [lets-talk.ts](../src/lets-talk.ts) · [store.ts](../src/store.ts)
+
+**Downstream use.** When AI classification is enabled, the processor sends the submitter’s name, work email, company, optional member ID and message to the AI workflow. Submitter replies and support forwards use separate field mappings. Restrict inbox and replay access, and keep answers and recipient addresses out of ordinary retry logs. [lets-talk.ts](../src/lets-talk.ts) · [classify.ts](../src/classify.ts)
+
 ## Data in motion
 
 Validate the Forms event and save its identity in the durable inbox. Select enabled flows and record their delivery state independently. Where configured, classify the submission before selecting reply, forward or no action. Use delivery records to distinguish an outstanding action from an event already consumed.
